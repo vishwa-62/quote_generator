@@ -6,6 +6,12 @@ const historyList = document.getElementById("history-list");
 const historySearch = document.getElementById("history-search");
 const toastRegion = document.getElementById("toast-region");
 let historyItems = [];
+const apiBaseUrl = (window.QUOTEFLOW_API_BASE_URL || "").replace(/\/+$/, "");
+const githubPagesNeedsApi = window.location.hostname.endsWith(".github.io") && !apiBaseUrl;
+
+function apiUrl(path) {
+  return apiBaseUrl ? `${apiBaseUrl}${path}` : path;
+}
 
 function showToast(message, type = "success") {
   const toast = document.createElement("div");
@@ -16,7 +22,7 @@ function showToast(message, type = "success") {
 }
 
 async function fetchJson(url, options = {}) {
-  const response = await fetch(url, options);
+  const response = await fetch(apiUrl(url), options);
   let payload;
   try {
     payload = await response.json();
@@ -106,6 +112,11 @@ async function loadStats() {
 }
 
 async function generateQuote() {
+  if (githubPagesNeedsApi) {
+    showToast("Connect the Flask backend in static/js/config.js to generate quotes.", "error");
+    return;
+  }
+
   generateButton.disabled = true;
   generateButton.classList.add("is-loading");
   generateButton.setAttribute("aria-busy", "true");
@@ -181,4 +192,9 @@ document.getElementById("theme-toggle").setAttribute(
   "aria-label",
   `Switch to ${document.documentElement.dataset.theme === "dark" ? "light" : "dark"} mode`,
 );
-Promise.all([loadHistory(), loadStats()]);
+if (githubPagesNeedsApi) {
+  renderHistory();
+  showToast("Deploy the Flask backend and set its URL in static/js/config.js.", "error");
+} else {
+  Promise.all([loadHistory(), loadStats()]);
+}

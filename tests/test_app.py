@@ -169,6 +169,45 @@ def test_root_renders_application(client):
     assert b"Find a quote" in response.data
 
 
+def test_github_pages_entrypoint_exists():
+    entrypoint = quote_app.os.path.join(quote_app.app.root_path, "index.html")
+
+    with open(entrypoint, encoding="utf-8") as file:
+        content = file.read()
+
+    assert "QuoteFlow" in content
+    assert "./static/css/style.css" in content
+
+
+def test_cors_is_limited_to_configured_origin(tmp_path):
+    app = quote_app.create_app(
+        {
+            "TESTING": True,
+            "DATABASE": str(tmp_path / "cors.sqlite3"),
+            "CORS_ORIGINS": "https://vishwa-62.github.io",
+        }
+    )
+    client = app.test_client()
+
+    allowed = client.get(
+        "/api/history", headers={"Origin": "https://vishwa-62.github.io"}
+    )
+    denied = client.get("/api/history", headers={"Origin": "https://example.com"})
+    preflight = client.options(
+        "/api/quote",
+        headers={
+            "Origin": "https://vishwa-62.github.io",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+
+    assert allowed.headers["Access-Control-Allow-Origin"] == "https://vishwa-62.github.io"
+    assert "GET, POST, OPTIONS" == allowed.headers["Access-Control-Allow-Methods"]
+    assert "Access-Control-Allow-Origin" not in denied.headers
+    assert preflight.headers["Access-Control-Allow-Origin"] == "https://vishwa-62.github.io"
+
+
 def test_database_connection_errors_return_structured_json(client, monkeypatch):
     def fail_connection():
         raise sqlite3.OperationalError("database is unavailable")

@@ -3,7 +3,7 @@ import sqlite3
 from datetime import datetime, timezone
 
 import requests
-from flask import Flask, current_app, jsonify, render_template
+from flask import Flask, current_app, jsonify, render_template, request
 
 
 QUOTES_URL = "https://dummyjson.com/quotes/random"
@@ -38,12 +38,30 @@ def initialize_database(app):
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_mapping(
-        DATABASE=os.path.join(app.root_path, "quoteflow.sqlite3"),
+        DATABASE=os.environ.get(
+            "DATABASE_PATH", os.path.join(app.root_path, "quoteflow.sqlite3")
+        ),
         QUOTES_URL=QUOTES_URL,
+        CORS_ORIGINS=os.environ.get("CORS_ORIGINS", ""),
     )
     if test_config:
         app.config.update(test_config)
     initialize_database(app)
+
+    @app.after_request
+    def add_cors_headers(response):
+        origin = request.headers.get("Origin")
+        allowed_origins = {
+            item.strip().rstrip("/")
+            for item in current_app.config["CORS_ORIGINS"].split(",")
+            if item.strip()
+        }
+        if origin and origin.rstrip("/") in allowed_origins:
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+            response.headers.add("Vary", "Origin")
+        return response
 
     @app.get("/")
     def index():

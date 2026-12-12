@@ -126,6 +126,22 @@ If PowerShell prevents environment activation, call the environment's Python dir
 
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000). The database and schema are initialized automatically at startup; saved quotes remain in the local SQLite file after stopping and restarting the server.
 
+## Deploy to GitHub Pages
+
+GitHub Pages serves static files only; it cannot run Flask or SQLite. The repository root `index.html` provides the static frontend, while the Flask API must be hosted separately for quote generation and saved history.
+
+1. In GitHub, enable **Settings → Pages → Deploy from a branch**, select `main` and `/ (root)`. The site will then load the QuoteFlow app instead of displaying the README.
+2. Deploy the included `render.yaml` as a Render Blueprint. It configures the Flask API, an allow-listed GitHub Pages CORS origin, and a persistent SQLite disk. **The Blueprint uses a paid Render Starter service and persistent disk; review Render's current pricing before deploying.**
+3. Copy the API base URL shown by Render (for example, `https://your-service.onrender.com`) into `static/js/config.js`:
+
+   ```js
+   window.QUOTEFLOW_API_BASE_URL = "https://your-service.onrender.com";
+   ```
+
+4. Commit and push that URL configuration. GitHub Pages will redeploy the frontend, which then calls the Flask service. Keep the API URL free of a trailing slash.
+
+Until the separate backend is deployed and configured, GitHub Pages can display the app UI but cannot generate or persist quotes; it shows a setup notification rather than calling DummyJSON directly from the browser.
+
 ## Testing
 
 Run the automated backend suite:
@@ -136,9 +152,9 @@ Run the automated backend suite:
 
 Tests use mocked upstream responses and a temporary SQLite database to cover backend proxying, the five-second timeout, unique insert behavior, history ordering and limit, persistence across app recreation, network and timeout failures, malformed payloads, unexpected HTTP status, and page rendering.
 
-**Latest test run:** `python -m pytest -q` — 15 passed. The suite was run successfully during project setup.
+**Latest test run:** `python -m pytest -q` — 17 passed. The suite was run successfully during deployment-fix validation.
 
-**Manual browser checks:** On the live local app, quote generation updated the quote/history, copy displayed a success notification, and unsupported native sharing used the clipboard fallback. History search and light/dark theme switching worked. A 390px mobile viewport had no horizontal overflow. A simulated `504` displayed a friendly error while preserving the displayed quote and history. Browser permission and native-share behavior can vary by browser.
+**Manual browser checks:** On the live local app, quote generation updated the quote/history, copy displayed a success notification, and unsupported native sharing used the clipboard fallback. History search and light/dark theme switching worked. The static GitHub Pages entry point and its CSS/JavaScript load from the repository root. A 390px mobile viewport had no horizontal overflow. A simulated `504` displayed a friendly error while preserving the displayed quote and history. Browser permission and native-share behavior can vary by browser.
 
 ## Application screenshot
 
