@@ -1,27 +1,36 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f6fb">
-  <meta name="description" content="A little inspiration, every day. Discover and keep your favorite quotes with QuoteFlow.">
-  <title>QuoteFlow — A Little Inspiration, Every Day.</title>
+  <meta name="theme-color" content="#f7f4ed">
+  <meta name="description" content="QuoteFlow — Words That Inspire. Moments That Matter.">
+  <title>QuoteFlow — Words That Inspire</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-  <script src="{{ url_for('static', filename='js/config.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+  <link rel="stylesheet" href="./static/css/style.css">
+  <script src="./static/js/config.js" defer></script>
+  <script src="./static/js/script.js" defer></script>
 </head>
 <body>
-  <div class="page-shell">
+  <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="QuoteFlow home">
-        <span class="brand-mark" aria-hidden="true">q</span>
-        <span>Quote<span class="brand-accent">Flow</span></span>
+      <a class="brand" href="#discover" aria-label="QuoteFlow home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M7 9h8v8H9v6H5v-8a6 6 0 0 1 2-6Zm12 0h8v8h-6v6h-4v-8a6 6 0 0 1 2-6Z"/></svg>
+        </span>
+        <span class="brand-name">Quote<span>Flow</span></span>
       </a>
-      <div class="topbar-right">
-        <span class="header-note">A little space for inspiration</span>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#discover" data-view="discover" class="nav-link active">Discover</a>
+        <a href="#history" data-view="history" class="nav-link">Quote history</a>
+        <a href="#favorites" data-view="favorites" class="nav-link">Favourites <span class="nav-count" id="nav-favourite-count">—</span></a>
+      </nav>
+      <div class="topbar-tools">
+        <span class="connection-status" id="connection-status" data-status="unknown">
+          <span class="status-dot"></span><span id="connection-label">Not checked yet</span>
+        </span>
         <button class="theme-toggle icon-button" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch theme">
           <svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
           <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.6 8.6 0 1 0 20.2 15.4Z"></path></svg>
@@ -30,74 +39,140 @@
     </header>
 
     <main>
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="eyebrow-line"></span> A MOMENT FOR YOU</p>
-          <h1 id="hero-title">A Little Inspiration,<br><span>Every Day.</span></h1>
-          <p class="hero-description">A thoughtful word can change your whole day.<br class="desktop-break"> Find one that speaks to you.</p>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-          <span class="art-orbit orbit-one"></span><span class="art-orbit orbit-two"></span>
-          <span class="art-spark spark-one">✳</span><span class="art-spark spark-two">✦</span>
-          <span class="art-quote">“</span>
-        </div>
-      </section>
-
-      <section class="quote-layout" aria-label="Daily quote">
-        <article class="quote-card" id="quote-card" aria-live="polite">
-          <div class="quote-card-top"><span class="quote-label"><span class="live-dot"></span> YOUR DAILY THOUGHT</span><span class="quote-index">01 <span>/</span> ∞</span></div>
-          <div class="quote-content">
-            <span class="decorative-quote" aria-hidden="true">“</span>
-            <p class="quote-text" id="quote-text">A little inspiration is just one click away.</p>
-            <p class="quote-author" id="quote-author">— The QuoteFlow team</p>
+      <section class="view active-view" id="view-discover" aria-labelledby="welcome-title">
+        <div class="welcome-row">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-mark"></span> A MOMENT FOR YOU</p>
+            <h1 id="welcome-title">Words That Inspire.<br><span>Moments That Matter.</span></h1>
+            <p class="welcome-copy">A thoughtful word can shift your perspective. Find one that feels like yours.</p>
           </div>
-          <div class="quote-divider"></div>
-          <div class="quote-actions">
-            <button class="button button-primary" id="generate-button" type="button">
-              <span class="button-spinner" aria-hidden="true"></span>
-              <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4.9 9a7.5 7.5 0 0 1 12.4-2L20 12m-16 5v-5h5m10 3a7.5 7.5 0 0 1-12.4 2L4 12"></path></svg>
-              <span class="generate-label">Find a quote</span>
-            </button>
-            <div class="secondary-actions">
-              <button class="button button-secondary" id="copy-button" type="button" aria-label="Copy quote">
-                <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>
-                <span>Copy</span>
+          <div class="welcome-note" aria-hidden="true">
+            <span class="note-orbit note-orbit-one"></span><span class="note-orbit note-orbit-two"></span>
+            <span class="note-spark">✳</span><span class="note-mark">“</span>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <article class="quote-card" id="quote-card" aria-live="polite" aria-busy="false">
+            <div class="quote-card-heading">
+              <span class="quote-kicker"><span class="quote-kicker-dot"></span> A THOUGHT TO KEEP</span>
+              <span class="quote-number" aria-hidden="true">01 <i>/</i> ∞</span>
+            </div>
+            <div class="quote-body">
+              <span class="quote-glyph" aria-hidden="true">“</span>
+              <p class="quote-text" id="quote-text">A little inspiration is just one click away.</p>
+              <p class="quote-author" id="quote-author">Your next favourite quote is waiting.</p>
+            </div>
+            <div class="quote-card-footer">
+              <button class="button button-primary" id="generate-button" type="button">
+                <span class="button-spinner" aria-hidden="true"></span>
+                <svg class="button-icon generate-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4.9 9a7.5 7.5 0 0 1 12.4-2L20 12m-16 5v-5h5m10 3a7.5 7.5 0 0 1-12.4 2L4 12"></path></svg>
+                <span>Generate new quote</span>
               </button>
-              <button class="button button-secondary" id="share-button" type="button" aria-label="Share quote">
-                <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.6 6.6-4.2m-6.6 7 6.6 4"></path></svg>
-                <span>Share</span>
-              </button>
+              <div class="quote-actions">
+                <button class="icon-button action-button" id="favorite-button" type="button" aria-label="Add quote to favourites" title="Add to favourites" disabled>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 10-8.8 10s-8.8-4.8-8.8-10a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z"></path></svg>
+                </button>
+                <button class="icon-button action-button" id="copy-button" type="button" aria-label="Copy quote" title="Copy quote">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>
+                </button>
+                <button class="icon-button action-button" id="share-button" type="button" aria-label="Share quote" title="Share quote">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.6 6.6-4.2m-6.6 7 6.6 4"></path></svg>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <aside class="stats-stack" aria-label="Your quote collection">
+            <article class="stat-card stat-card-primary">
+              <span class="stat-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"></path><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20M8 7h8m-8 4h6"></path></svg>
+              </span>
+              <span class="stat-label">SAVED QUOTES</span>
+              <strong class="stat-value" id="stats-total">—</strong>
+              <span class="stat-caption">Unique thoughts in your library</span>
+            </article>
+            <article class="stat-card">
+              <span class="stat-icon stat-icon-muted" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3 2"></path></svg>
+              </span>
+              <span class="stat-label">SAVED TODAY</span>
+              <strong class="stat-value" id="stats-today">—</strong>
+              <span class="stat-caption">New discoveries today</span>
+            </article>
+            <article class="stat-card">
+              <span class="stat-icon stat-icon-heart" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.2-8.8 10-8.8 10s-8.8-4.8-8.8-10a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z"></path></svg>
+              </span>
+              <span class="stat-label">FAVOURITES</span>
+              <strong class="stat-value" id="stats-favourites">—</strong>
+              <span class="stat-caption">Words close to your heart</span>
+            </article>
+          </aside>
+        </div>
+
+        <section class="collection-section" aria-labelledby="recent-heading">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-mark"></span> YOUR PERSONAL COLLECTION</p>
+              <h2 id="recent-heading">Recently <span>saved</span></h2>
+            </div>
+            <div class="section-tools">
+              <label class="search-box">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4 4"></path></svg>
+                <input id="recent-search" type="search" placeholder="Search quotes or authors" aria-label="Search recent quotes">
+              </label>
+              <a class="text-link" href="#history" data-view="history">View full history <span aria-hidden="true">→</span></a>
             </div>
           </div>
-        </article>
-        <aside class="stats-card" aria-label="Quote collection statistics">
-          <div class="stats-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"></path><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20M8 7h8m-8 4h6"></path></svg>
+          <div class="quote-grid" id="recent-list" aria-live="polite">
+            <div class="skeleton-card" aria-hidden="true"></div>
+            <div class="skeleton-card" aria-hidden="true"></div>
           </div>
-          <p class="stats-label">YOUR COLLECTION</p>
-          <p class="stats-number" id="stats-total">0</p>
-          <p class="stats-caption">unique thoughts saved</p>
-          <div class="stats-foot"><span class="stats-foot-dot"></span> Growing one quote at a time</div>
-        </aside>
+        </section>
       </section>
 
-      <section class="history-section" aria-labelledby="history-heading">
-        <div class="section-heading">
+      <section class="view collection-view" id="view-history" aria-labelledby="history-heading" hidden>
+        <div class="page-heading">
           <div>
-            <p class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL COLLECTION</p>
-            <h2 id="history-heading">Recent <span>thoughts</span></h2>
+            <p class="eyebrow"><span class="eyebrow-mark"></span> YOUR PERSONAL COLLECTION</p>
+            <h1 id="history-heading">Quote <span>history</span></h1>
+            <p class="welcome-copy">Every thought you’ve saved, gathered in one place.</p>
           </div>
-          <label class="search-box">
+          <label class="search-box search-box-wide">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4 4"></path></svg>
-            <input id="history-search" type="search" placeholder="Search quotes..." aria-label="Search quote history">
+            <input id="history-search" type="search" placeholder="Search quotes or authors" aria-label="Search full quote history">
           </label>
         </div>
-        <div class="history-list" id="history-list" aria-live="polite">
-          <div class="history-loading" id="history-loading"><span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span><span class="sr-only">Loading quote history</span></div>
+        <div class="quote-grid" id="history-list" aria-live="polite"></div>
+        <div class="pagination" id="history-pagination" aria-label="Quote history pages">
+          <button class="button button-secondary" id="history-previous" type="button">← Previous</button>
+          <span id="history-page-label">Page 1 of 1</span>
+          <button class="button button-secondary" id="history-next" type="button">Next →</button>
         </div>
       </section>
+
+      <section class="view collection-view" id="view-favorites" aria-labelledby="favorites-heading" hidden>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-mark"></span> YOUR MOST-LOVED WORDS</p>
+            <h1 id="favorites-heading">Your <span>favourites</span></h1>
+            <p class="welcome-copy">The quotes you’ve chosen to keep a little closer.</p>
+          </div>
+          <label class="search-box search-box-wide">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4 4"></path></svg>
+            <input id="favorites-search" type="search" placeholder="Search your favourites" aria-label="Search favourite quotes">
+          </label>
+        </div>
+        <div class="quote-grid" id="favorites-list" aria-live="polite"></div>
+      </section>
     </main>
-    <footer class="footer"><span class="footer-brand">Quote<span>Flow</span></span><span>Make room for a little inspiration.</span><span>Made for your brighter days <span class="footer-heart">♥</span></span></footer>
+
+    <footer class="footer">
+      <a class="footer-brand" href="#discover" data-view="discover">Quote<span>Flow</span></a>
+      <span>Words That Inspire. Moments That Matter.</span>
+      <span class="footer-credit">Made for your brighter days <span aria-hidden="true">✦</span></span>
+    </footer>
   </div>
   <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
 </body>

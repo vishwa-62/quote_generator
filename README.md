@@ -1,77 +1,82 @@
 # QuoteFlow
 
-**A Little Inspiration, Every Day.** QuoteFlow is a responsive, single-page quote generator that retrieves inspirational quotes through a Flask backend, saves each unique quote to SQLite, and keeps a searchable history across browser refreshes and server restarts.
+**Words That Inspire. Moments That Matter.**
 
-## Internship task
-
-VirtualWorks Full Stack Development Internship — Task 4: Quote Generator with History.
-
-## Project objectives
-
-- Connect an HTML, CSS, and JavaScript frontend to a Python Flask REST API.
-- Retrieve random quotes from DummyJSON without exposing external API requests to the browser.
-- Persist unique quotes and timestamps in SQLite.
-- Present a polished, accessible, responsive interface with an enduring quote history.
+QuoteFlow is a responsive quote discovery dashboard built for the VirtualWorks Full Stack Development Internship, Task 4: **Quote Generator with History**. It retrieves quotes through Flask, keeps a durable SQLite collection, and lets you search, favourite, copy, and share the words you want to remember.
 
 ## Features
 
-- Generate quotes from `https://dummyjson.com/quotes/random` via the Flask backend with a five-second request timeout.
-- Validate upstream responses and return friendly, structured JSON errors for timeouts, connectivity issues, invalid responses, and unexpected status codes.
-- Save quotes with a database-level unique constraint and parameterized `INSERT OR IGNORE` SQL.
-- Keep the latest ten unique quotes, searchable by quote text or author, and show each saved timestamp.
-- Preserve the current quote and existing history when quote generation fails.
-- Copy and share quotes (native Web Share where supported, clipboard fallback where available).
-- Toggle and remember light/dark themes; show quote counts, loading feedback, and accessible notifications.
-- Initialize the database automatically without deleting existing data.
+- Discover quotes from DummyJSON through the Python backend (5-second request timeout).
+- Preserve the official `GET /api/quote` generation flow and include recent history in its response.
+- Save unique quote/author pairs in SQLite, without losing history on restart.
+- See the latest ten quotes, with full-history pagination and text/author search.
+- Favourite and unfavourite saved quotes; favourites persist in SQLite.
+- View live statistics for total unique quotes, quotes saved today, and favourites.
+- See API connection status after a real upstream request.
+- Copy and share quotes, with a clipboard fallback when native sharing is unavailable.
+- Switch between persistent light and dark themes.
+- Use the interface on desktop, tablet, and mobile.
+- Receive helpful error messages while technical upstream details are logged server-side.
 
-## Technology stack
+## Technology
 
-| Area | Technology |
-| --- | --- |
-| Frontend | HTML5, CSS3, vanilla JavaScript, Fetch API |
-| Backend | Python 3, Flask, Requests |
-| Database | SQLite |
-| Quote provider | DummyJSON Quotes API |
-| Tests | pytest, Flask test client, mocked Requests calls |
+- Python 3, Flask, Requests, SQLite
+- HTML, CSS, vanilla JavaScript
+- pytest and Flask's test client
 
-## System architecture
+No client-side framework or Node.js runtime is needed.
+
+## Architecture
 
 ```text
-Browser (HTML/CSS/JavaScript)
-  ├── POST /api/quote ── Flask ── Requests (5-second timeout) ── DummyJSON
-  │                         └── SQLite: INSERT OR IGNORE
-  ├── GET /api/history ─── Flask ── SQLite (latest 10)
-  └── GET /api/stats ───── Flask ── SQLite (unique quote count)
+Browser (templates/index.html; static/css and static/js)
+  ├── GET /api/quote ── Flask ── Requests (5 seconds) ── DummyJSON
+  │                         └── SQLite history + recent-history response
+  ├── GET /api/history ─── Flask ── latest ten saved quotes
+  ├── GET /api/history/all ─ Flask ─ paginated/searchable saved quotes
+  ├── GET/POST/DELETE /api/favourites ─ Flask ─ SQLite
+  └── GET /api/stats ─── Flask ── SQLite counts and latest API status
 ```
 
-The browser only communicates with this application. The external quotes service is called server-side.
+External quote requests are made only from Flask. The browser never calls DummyJSON directly.
 
-## Database schema
+## Database
 
-The application creates `quoteflow.sqlite3` in the project directory on startup.
+The database path defaults to `quoteflow.sqlite3` in the project root. Set `DATABASE_PATH` to use another file.
 
 ```sql
 CREATE TABLE history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     text TEXT NOT NULL,
     author TEXT NOT NULL,
-    fetched_at TEXT NOT NULL,
+    fetched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (text, author)
+);
+
+CREATE TABLE favourites (
+    quote_id INTEGER PRIMARY KEY REFERENCES history(id) ON DELETE CASCADE,
+    favorited_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 ```
 
-History is ordered by `fetched_at DESC, id DESC`. The unique constraint and `INSERT OR IGNORE` prevent duplicate quote/author pairs, including concurrent inserts. Duplicate generations return the existing saved record and do not change its original fetched timestamp.
+Initialization is automatic. A legacy `history` table is migrated in place while preserving existing rows. New quote inserts use parameterized SQL and `INSERT OR IGNORE`; duplicate requests keep the original saved timestamp.
 
-## REST API
+## API
 
-| Method | Path | Description |
+All responses are JSON. Quote-generation failures return HTTP 502 and include the existing saved history where available.
+
+| Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/` | Render the QuoteFlow application. |
-| `POST` | `/api/quote` | Fetch, validate, and save a random quote. |
-| `GET` | `/api/history` | Return up to ten latest saved quotes. |
-| `GET` | `/api/stats` | Return the total number of saved unique quotes. |
+| `GET` | `/` | Serve the dashboard |
+| `GET` | `/api/quote` | Fetch, validate, save and return a quote plus recent history |
+| `GET` | `/api/history` | Return the latest 10 unique quotes |
+| `GET` | `/api/history/all?page=1&per_page=10&q=` | Search and paginate all saved quotes |
+| `GET` | `/api/favourites` | List favourites |
+| `POST` | `/api/favourites` | Favourite a saved quote using `{"text":"…","author":"…"}` |
+| `DELETE` | `/api/favourites/<quote_id>` | Remove a favourite |
+| `GET` | `/api/stats` | Return total, today, favourite counts and API status |
 
-Successful quote response:
+Successful quote generation keeps the requested response shape:
 
 ```json
 {
@@ -79,14 +84,15 @@ Successful quote response:
   "quote": {
     "id": 1,
     "text": "Quote content",
-    "author": "Quote author",
-    "fetched_at": "2026-01-01T12:00:00+00:00"
+    "author": "Author name",
+    "fetched_at": "2026-12-15T12:00:00+00:00"
   },
+  "history": [],
   "duplicate": false
 }
 ```
 
-Errors use a consistent envelope with a stable code and user-safe message:
+An upstream failure uses a friendly error envelope and retains history:
 
 ```json
 {
@@ -94,77 +100,101 @@ Errors use a consistent envelope with a stable code and user-safe message:
   "error": {
     "code": "quote_timeout",
     "message": "The quote service took too long to respond. Please try again."
-  }
+  },
+  "history": []
 }
 ```
 
-Quote upstream timeouts return `504`; upstream connectivity, status, or response validation errors return `502`; database errors return `500`. History and statistics responses use `{"success": true, "history": [...]}` and `{"success": true, "total": 0}` respectively.
+`GET /api/quote` responses are sent with no-cache headers. Provider timeouts, connection failures, HTTP errors, malformed JSON, and invalid quote fields return HTTP 502.
 
-## External API
+## Project structure
 
-QuoteFlow uses the [DummyJSON random quote endpoint](https://dummyjson.com/quotes/random). Its response must contain non-empty string values for `quote` and `author`. Requests are made only by Flask using the Python Requests library and a five-second timeout.
+```text
+quote-generator-with-history/
+├── app.py
+├── index.html                 # Static-host entry point
+├── templates/
+│   └── index.html             # Flask-served dashboard
+├── static/
+│   ├── css/style.css
+│   └── js/
+│       ├── config.js          # Optional deployed API base URL
+│       └── script.js
+├── tests/
+│   ├── test_app.py
+│   └── test_provider_integration.py
+├── screenshots/
+│   ├── quoteflow.png
+│   └── quoteflow-dark.png
+├── requirements.txt
+├── render.yaml
+└── .gitignore
+```
 
-## Installation and setup
+## Run locally (Windows PowerShell)
 
-Requires Python 3.10 or later and internet access to install packages and retrieve quotes.
-
-From the project directory in PowerShell:
+From the project directory:
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+python app.py
 ```
 
-If PowerShell prevents environment activation, call the environment's Python directly as shown below.
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000). The database initializes automatically. Use `Ctrl+C` to stop the server; restart it to verify saved history and favourites remain available.
 
-## Run the application
+To select a quote API URL for local testing, set `QUOTES_API` in the same PowerShell session before starting Flask:
 
 ```powershell
-.\.venv\Scripts\python.exe app.py
+$env:QUOTES_API = "http://127.0.0.1:8080/quotes/random"
+python app.py
 ```
 
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000). The database and schema are initialized automatically at startup; saved quotes remain in the local SQLite file after stopping and restarting the server.
+To select a separate database:
 
-## Deploy to GitHub Pages
+```powershell
+$env:DATABASE_PATH = ".\test-quotes.sqlite3"
+python app.py
+```
 
-GitHub Pages serves static files only; it cannot run Flask or SQLite. The repository root `index.html` provides the static frontend, while the Flask API must be hosted separately for quote generation and saved history.
+For regular use, leave `QUOTES_API` unset; QuoteFlow defaults to `https://dummyjson.com/quotes/random`.
 
-1. In GitHub, enable **Settings → Pages → Deploy from a branch**, select `main` and `/ (root)`. The site will then load the QuoteFlow app instead of displaying the README.
-2. Deploy the included `render.yaml` as a Render Blueprint. It configures the Flask API, an allow-listed GitHub Pages CORS origin, and a persistent SQLite disk. **The Blueprint uses a paid Render Starter service and persistent disk; review Render's current pricing before deploying.**
-3. Copy the API base URL shown by Render (for example, `https://your-service.onrender.com`) into `static/js/config.js`:
+## Tests and verification
 
-   ```js
-   window.QUOTEFLOW_API_BASE_URL = "https://your-service.onrender.com";
-   ```
-
-4. Commit and push that URL configuration. GitHub Pages will redeploy the frontend, which then calls the Flask service. Keep the API URL free of a trailing slash.
-
-Until the separate backend is deployed and configured, GitHub Pages can display the app UI but cannot generate or persist quotes; it shows a setup notification rather than calling DummyJSON directly from the browser.
-
-## Testing
-
-Run the automated backend suite:
+Run the complete suite using the project virtual environment:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Tests use mocked upstream responses and a temporary SQLite database to cover backend proxying, the five-second timeout, unique insert behavior, history ordering and limit, persistence across app recreation, network and timeout failures, malformed payloads, unexpected HTTP status, and page rendering.
+The backend tests use temporary SQLite databases, so automated tests do not alter the normal `quoteflow.sqlite3` database. The local HTTP-provider integration tests exercise successful generation, repeated quote de-duplication, an upstream HTTP failure, an eight-second slow response against the five-second timeout, and malformed JSON. The app tests cover HTTP contract, migration and preservation, restart persistence, latest-ten limits with 11 distinct rows, full-history paging and search, favourites, statistics, cache headers, CORS, and database/provider errors.
 
-**Latest test run:** `python -m pytest -q` — 17 passed. The suite was run successfully during deployment-fix validation.
+**Verified in this workspace:** `.\.venv\Scripts\python.exe -m pytest -q` — **28 passed in 9.62 seconds**.
 
-**Manual browser checks:** On the live local app, quote generation updated the quote/history, copy displayed a success notification, and unsupported native sharing used the clipboard fallback. History search and light/dark theme switching worked. The static GitHub Pages entry point and its CSS/JavaScript load from the repository root. A 390px mobile viewport had no horizontal overflow. A simulated `504` displayed a friendly error while preserving the displayed quote and history. Browser permission and native-share behavior can vary by browser.
+**Browser verification:** Local Flask page loaded; real DummyJSON quote request and history save worked; favourite persisted; quote and author search worked; copy and unsupported-native-share clipboard fallback worked; theme toggled and persisted; no application page errors were observed; 390px mobile viewport had no horizontal overflow.
 
-## Application screenshot
+The starter-requested `README.txt`, `api_notes.md`, `no_duplicates.md`, `timeouts_and_errors.md`, `test_plan.md`, `mock_quotes_api.py`, and `README_template.md` were not present in the supplied workspace. The test suite therefore uses its own temporary local HTTP provider rather than claiming to have run the absent official mock utility.
 
-![QuoteFlow application](screenshots/quoteflow.png)
+## Screenshots
 
-The screenshot is captured from the running local application. To recapture it, start the Flask server, open `http://127.0.0.1:5000` in a browser at the desired viewport size, and save a PNG as `screenshots/quoteflow.png`.
+Captured from the running local Flask application:
 
-## Future enhancements
+**Light theme**
 
-- Add quote categories, favorites, and user-managed collections.
-- Offer optional scheduled quote delivery.
-- Add pagination and server-side history search for larger collections.
-- Introduce deployment configuration and a production WSGI server.
+![QuoteFlow dashboard in light theme](screenshots/quoteflow.png)
+
+**Dark theme**
+
+![QuoteFlow dashboard in dark theme](screenshots/quoteflow-dark.png)
+
+To recapture them, run Flask, open `http://127.0.0.1:5000`, set the desired theme with the header toggle, and save a full-page screenshot to the corresponding file in `screenshots/`.
+
+## Deployment note
+
+The root `index.html` is a static-host entry point; static hosting cannot run Flask or SQLite. Deploy the Flask API separately and set its base URL in `static/js/config.js`. The included `render.yaml` configures the Flask service, persistent disk, and allow-listed GitHub Pages CORS origin. Review the provider's current hosting and disk pricing before deploying.
+
+## Credits
+
+- Quote content API: [DummyJSON Quotes](https://dummyjson.com/docs/quotes)
+- Internship task: VirtualWorks Full Stack Development Internship, Task 4
